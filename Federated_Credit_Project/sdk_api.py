@@ -19,7 +19,7 @@ app = FastAPI(title="Real-World Federated Mobile SDK")
 # ==========================================
 # 1. BUSINESS ANALYTICS: DATA ENGINEERING
 # ==========================================
-print("📥 Downloading real German Credit Data from OpenML (might take a few seconds)...")
+print("Downloading real German Credit Data from OpenML (might take a few seconds)...")
 credit_data = fetch_openml(name='credit-g', version=1, as_frame=True, parser='auto')
 df = credit_data.frame
 
@@ -36,7 +36,7 @@ X_tensor = torch.FloatTensor(X_scaled)
 y_tensor = torch.FloatTensor(y_binary).view(-1, 1)
 
 INPUT_DIM = X_tensor.shape[1]
-print(f"✅ Data processed. Detected {INPUT_DIM} financial features.")
+print(f"Data processed. Detected {INPUT_DIM} financial features.")
 
 local_dataset = TensorDataset(X_tensor[:100], y_tensor[:100])
 local_loader = DataLoader(local_dataset, batch_size=32, shuffle=True)
