@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise Mobile SDK</title>
+    <link rel="icon" href="data:,">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+        :root {
+            --bg-body: #0f172a;
+            --phone-bezel: #1e293b;
+            --app-bg: #f8fafc;
+            --text-dark: #0f172a;
+            --text-muted: #64748b;
+            --primary: #3b82f6;
+            --card-gradient: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+            --terminal-bg: #020617;
+            --terminal-text: #10b981;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-body);
+            display: flex; justify-content: center; align-items: center;
+            height: 100vh; margin: 0; color: var(--text-dark);
+        }
+
+        /* Modern iPhone Hardware Wrap */
+        .iphone-frame {
+            width: 350px; height: 740px;
+            background-color: var(--app-bg);
+            border-radius: 50px;
+            box-shadow: 0 0 0 12px var(--phone-bezel), 0 25px 50px -12px rgba(0,0,0,0.6);
+            position: relative; overflow: hidden;
+            display: flex; flex-direction: column;
+        }
+
+        /* Dynamic Island */
+        .dynamic-island {
+            position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+            width: 110px; height: 30px; background: #000;
+            border-radius: 20px; z-index: 20;
+            display: flex; justify-content: flex-end; align-items: center; padding: 0 10px;
+            box-sizing: border-box;
+        }
+        .camera-dot { width: 10px; height: 10px; background: #1a1a1a; border-radius: 50%; box-shadow: inset 0 0 2px rgba(255,255,255,0.2); }
+
+        /* iOS Status Bar */
+        .status-bar {
+            padding: 15px 25px 0; display: flex; justify-content: space-between;
+            font-size: 13px; font-weight: 600; z-index: 10;
+        }
+
+        /* App Content Area */
+        .app-content { flex-grow: 1; padding: 20px; overflow-y: auto; scrollbar-width: none; }
+        .app-content::-webkit-scrollbar { display: none; }
+
+        /* User Header */
+        .user-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; margin-top: 10px;}
+        .user-greeting p { margin: 0; font-size: 14px; color: var(--text-muted); }
+        .user-greeting h1 { margin: 2px 0 0; font-size: 22px; font-weight: 700; }
+        .avatar { width: 44px; height: 44px; background: #e2e8f0; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+
+        /* Premium Glassmorphism Credit Card */
+        .credit-card {
+            background: var(--card-gradient);
+            border-radius: 20px; padding: 20px; color: white;
+            box-shadow: 0 10px 25px -5px rgba(59, 130, 246, 0.4);
+            position: relative; overflow: hidden; margin-bottom: 25px;
+        }
+        .credit-card::after {
+            content: ''; position: absolute; top: -50px; right: -50px;
+            width: 150px; height: 150px; background: rgba(255,255,255,0.1);
+            border-radius: 50%;
+        }
+        .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .chip { width: 40px; height: 28px; background: rgba(255,255,255,0.2); border-radius: 6px; }
+        .card-balance-label { font-size: 12px; opacity: 0.8; margin: 0; }
+        .card-balance { font-size: 28px; font-weight: 700; margin: 5px 0 0; }
+        .card-bottom { display: flex; justify-content: space-between; margin-top: 20px; font-size: 14px; opacity: 0.9; font-family: 'JetBrains Mono', monospace;}
+
+        /* Background SDK Module */
+        .sdk-container {
+            background: white; border-radius: 16px; padding: 16px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); border: 1px solid #e2e8f0;
+        }
+        .sdk-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .sdk-title { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; }
+        
+        .status-badge {
+            background: #f1f5f9; color: var(--text-muted); padding: 4px 10px;
+            border-radius: 12px; font-size: 11px; font-weight: 600; display: flex; align-items: center; gap: 6px;
+        }
+        .status-badge.active { background: #ecfdf5; color: #059669; }
+        .status-badge.active .dot { background: #10b981; animation: pulse 1.5s infinite; }
+        .dot { width: 6px; height: 6px; background: var(--text-muted); border-radius: 50%; }
+
+        @keyframes pulse { 0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); } 70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); } 100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); } }
+
+        /* The Developer Terminal */
+        .terminal-window {
+            background: var(--terminal-bg); border-radius: 10px; overflow: hidden; margin-bottom: 16px;
+        }
+        .terminal-header {
+            background: #1e293b; padding: 8px 12px; display: flex; gap: 6px; align-items: center;
+        }
+        .mac-dot { width: 10px; height: 10px; border-radius: 50%; }
+        .mac-dot.red { background: #ef4444; } .mac-dot.yellow { background: #eab308; } .mac-dot.green { background: #22c55e; }
+        .terminal-body {
+            padding: 12px; height: 130px; overflow-y: auto; font-family: 'JetBrains Mono', monospace;
+            font-size: 10px; color: var(--terminal-text); line-height: 1.5; scrollbar-width: none;
+        }
+        .terminal-body p { margin: 0 0 4px 0; }
+        .cursor { display: inline-block; width: 6px; height: 12px; background: var(--terminal-text); animation: blink 1s step-end infinite; vertical-align: middle; margin-left: 2px;}
+        @keyframes blink { 50% { opacity: 0; } }
+
+        /* Sync Button */
+        button {
+            width: 100%; padding: 14px; background: var(--primary); color: white;
+            border: none; border-radius: 12px; font-weight: 600; font-size: 15px; font-family: 'Inter', sans-serif;
+            cursor: pointer; transition: all 0.2s; display: flex; justify-content: center; align-items: center; gap: 8px;
+        }
+        button:hover:not(:disabled) { background: #2563eb; transform: translateY(-1px); }
+        button:active:not(:disabled) { transform: translateY(1px); }
+        button:disabled { background: #94a3b8; cursor: not-allowed; }
+
+        /* iOS Bottom Nav Bar */
+        .bottom-nav {
+            height: 80px; background: white; border-top: 1px solid #e2e8f0;
+            display: flex; justify-content: space-around; align-items: center;
+            padding-bottom: 15px; box-sizing: border-box;
+        }
+        .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--text-muted); font-size: 11px; cursor: pointer;}
+        .nav-item.active { color: var(--primary); font-weight: 600; }
+        .nav-item i { font-size: 24px; }
+    </style>
+</head>
+<body>
+
+<div class="iphone-frame">
+    <div class="dynamic-island">
+        <div class="camera-dot"></div>
+    </div>
+    
+    <div class="status-bar">
+        <span>9:41</span>
+        <span style="display: flex; gap: 5px; align-items: center;">
+            <i class="ph-fill ph-cell-signal-full"></i>
+            <i class="ph-fill ph-wifi-high"></i>
+            <i class="ph-fill ph-battery-full"></i>
+        </span>
+    </div>
+    
+    <div class="app-content">
+        <div class="user-header">
+            <div class="user-greeting">
+                <p>Welcome back,</p>
+                <h1>Alex Carter</h1>
+            </div>
+            <div class="avatar">👨‍💻</div>
+        </div>
+
+        <div class="credit-card">
+            <div class="card-top">
+                <div class="chip"></div>
+                <i class="ph-fill ph-contactless-payment" style="font-size: 24px;"></i>
+            </div>
+            <p class="card-balance-label">Available Balance</p>
+            <p class="card-balance">$14,250.00</p>
+            <div class="card-bottom">
+                <span>**** **** **** 4092</span>
+                <span>12/28</span>
+            </div>
+        </div>
+
+        <div class="sdk-container">
+            <div class="sdk-header">
+                <div class="sdk-title">
+                    <i class="ph-fill ph-shield-check" style="color: #3b82f6; font-size: 20px;"></i>
+                    Privacy AI Engine
+                </div>
+                <div class="status-badge" id="sdk-badge">
+                    <div class="dot" id="sdk-dot"></div>
+                    <span id="sdk-status-text">Idle</span>
+                </div>
+            </div>
+            
+            <div class="terminal-window">
+                <div class="terminal-header">
+                    <div class="mac-dot red"></div>
+                    <div class="mac-dot yellow"></div>
+                    <div class="mac-dot green"></div>
+                </div>
+                <div class="terminal-body" id="terminal">
+                    <span id="log-content"><p style="color: #475569;">$ awaiting_system_trigger...</p></span><span class="cursor" id="cursor"></span>
+                </div>
+            </div>
+
+            <button id="triggerBtn" onclick="runSDK()">
+                <i class="ph-bold ph-arrows-clockwise" id="btn-icon"></i>
+                <span id="btn-text">Sync Encrypted Model</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="bottom-nav">
+        <div class="nav-item active"><i class="ph-fill ph-house"></i><span>Home</span></div>
+        <div class="nav-item"><i class="ph-fill ph-chart-pie-slice"></i><span>Analytics</span></div>
+        <div class="nav-item"><i class="ph-fill ph-arrows-left-right"></i><span>Transfer</span></div>
+        <div class="nav-item"><i class="ph-fill ph-user"></i><span>Profile</span></div>
+    </div>
+</div>
+
+<script>
+    async function runSDK() {
+        const btn = document.getElementById('triggerBtn');
+        const btnText = document.getElementById('btn-text');
+        const btnIcon = document.getElementById('btn-icon');
+        const terminal = document.getElementById('log-content');
+        const badge = document.getElementById('sdk-badge');
+        const badgeText = document.getElementById('sdk-status-text');
+        
+        // Update UI to Active State
+        btn.disabled = true;
+        btnText.innerText = "Training Secure Model...";
+        btnIcon.className = "ph-bold ph-spinner ph-spin"; // Adds a spinning icon
+        badge.className = "status-badge active";
+        badgeText.innerText = "Training";
+        terminal.innerHTML = "<p>$ init federated_learning_module</p>";
+
+        try {
+            // Call the local FastAPI PyTorch backend
+            const response = await fetch('/trigger_background_sync', { method: 'POST' });
+            const data = await response.json();
+            
+            // Typewriter effect for the logs
+            let i = 0;
+            const logContainer = document.getElementById('terminal');
+            
+            const logInterval = setInterval(() => {
+                if (i < data.execution_logs.length) {
+                    terminal.innerHTML += `<p>> ${data.execution_logs[i]}</p>`;
+                    logContainer.scrollTop = logContainer.scrollHeight; 
+                    i++;
+                } else {
+                    clearInterval(logInterval);
+                    
+                    // Reset UI
+                    btn.disabled = false;
+                    btnText.innerText = "Sync Encrypted Model";
+                    btnIcon.className = "ph-bold ph-arrows-clockwise";
+                    badge.className = "status-badge";
+                    badgeText.innerText = "Synced";
+                    terminal.innerHTML += `<p style="color: #3b82f6;">> [Process Terminated. State: SUCCESS]</p>`;
+                    logContainer.scrollTop = logContainer.scrollHeight;
+                }
+            }, 700); 
+
+        } catch (error) {
+            terminal.innerHTML += `<p style="color: #ef4444;">> [ERROR] Connection refused. Check PyTorch Backend.</p>`;
+            btn.disabled = false;
+            btnText.innerText = "Retry Sync";
+            btnIcon.className = "ph-bold ph-warning-circle";
+            badge.className = "status-badge";
+            badgeText.innerText = "Offline";
+        }
+    }
+</script>
+
+</body>
+</html>
