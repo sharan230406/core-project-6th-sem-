@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise Mobile SDK</title>
+    <link rel="icon" href="data:,">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-body: #0f172a;
+            --phone-bezel: #1e293b;
+            --app-bg: #f8fafc;
+            --text-dark: #0f172a;
+            --text-muted: #64748b;
+            --primary: #3b82f6;
+            --card-gradient: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+            --terminal-bg: #020617;
+            --terminal-text: #10b981;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-body);
+            display: flex; justify-content: center; align-items: center;
+            height: 100vh; margin: 0; color: var(--text-dark);
+        }
+
+        /* Modern iPhone Hardware Wrap */
+        .iphone-frame {
+            width: 350px; height: 740px;
+            background-color: var(--app-bg);
+            border-radius: 50px;
+            box-shadow: 0 0 0 12px var(--phone-bezel), 0 25px 50px -12px rgba(0,0,0,0.6);
+            position: relative; overflow: hidden;
+            display: flex; flex-direction: column;
+        }
+
+        /* Dynamic Island */
+        .dynamic-island {
+            position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+            width: 110px; height: 30px; background: #000;
+            border-radius: 20px; z-index: 20;
+            display: flex; justify-content: flex-end; align-items: center; padding: 0 10px;
+            box-sizing: border-box;
+        }
+        .camera-dot { width: 10px; height: 10px; background: #1a1a1a; border-radius: 50%; box-shadow: inset 0 0 2px rgba(255,255,255,0.2); }
+
+        /* iOS Status Bar */
+        .status-bar {
+            padding: 15px 25px 0; display: flex; justify-content: space-between;
+            font-size: 13px; font-weight: 600; z-index: 10;
+        }
+
+        /* App Content Area */
+        .app-content { flex-grow: 1; padding: 20px; overflow-y: auto; scrollbar-width: none; }
+        .app-content::-webkit-scrollbar { display: none; }
+
+        /* User Header */
+        .user-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; margin-top: 10px;}
+        .user-greeting p { margin: 0; font-size: 14px; color: var(--text-muted); }
+        .user-greeting h1 { margin: 2px 0 0; font-size: 22px; font-weight: 700; }
+        .avatar { width: 44px; height: 44px; background: #e2e8f0; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+
+        /* Premium Glassmorphism Credit Card */
+        .credit-card {
+            background: var(--card-gradient);
+            border-radius: 20px; padding: 20px; color: white;
+            box-shadow: 0 10px 25px -5px rgba(59, 130, 246, 0.4);
+            position: relative; overflow: hidden; margin-bottom: 25px;
+        }
+        .credit-card::after {
+            content: ''; position: absolute; top: -50px; right: -50px;
+            width: 150px; height: 150px; background: rgba(255,255,255,0.1);
+            border-radius: 50%;
+        }
+        .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .chip { width: 40px; height: 28px; background: rgba(255,255,255,0.2); border-radius: 6px; }
+        .card-balance-label { font-size: 12px; opacity: 0.8; margin: 0; }
+        .card-balance { font-size: 28px; font-weight: 700; margin: 5px 0 0; }
+        .card-bottom { display: flex; justify-content: space-between; margin-top: 20px; font-size: 14px; opacity: 0.9; font-family: 'JetBrains Mono', monospace;}
+
+        /* Background SDK Module */
+        .sdk-container {
+            background: white; border-radius: 16px; padding: 16px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); border: 1px solid #e2e8f0;
+        }
+        .sdk-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .sdk-title { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; }
+        
+        .status-badge {
+            background: #f1f5f9; color: var(--text-muted); padding: 4px 10px;
+            border-radius: 12px; font-size: 11px; font-weight: 600; display: flex; align-items: center; gap: 6px;
+        }
+        .status-badge.active { background: #ecfdf5; color: #059669; }
+        .status-badge.active .dot { background: #10b981; animation: pulse 1.5s infinite; }
+        .dot { width: 6px; height: 6px; background: var(--text-muted); border-radius: 50%; }
+
+        @keyframes pulse { 0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); } 70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); } 100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); } }
+
+        /* The Developer Terminal */
+        .terminal-window {
+            background: var(--terminal-bg); border-radius: 10px; overflow: hidden; margin-bottom: 16px;
+        }
+        .terminal-header {
+            background: #1e293b; padding: 8px 12px; display: flex; gap: 6px; align-items: center;
+        }
+        .mac-dot { width: 10px; height: 10px; border-radius: 50%; }
+        .mac-dot.red { background: #ef4444; } .mac-dot.yellow { background: #eab308; } .mac-dot.green { background: #22c55e; }
+        .terminal-body {
+            padding: 12px; height: 130px; overflow-y: auto; font-family: 'JetBrains Mono', monospace;
+            font-size: 10px; color: var(--terminal-text); line-height: 1.5; scrollbar-width: none;
+        }
+        .terminal-body p { margin: 0 0 4px 0; }
+        .cursor { display: inline-block; width: 6px; height: 12px; background: var(--terminal-text); animation: blink 1s step-end infinite; vertical-align: middle; margin-left: 2px;}
+        @keyframes blink { 50% { opacity: 0; } }
+
+        /* Sync Button */
+        button {
+            width: 100%; padding: 14px; background: var(--primary); color: white;
+            border: none; border-radius: 12px; font-weight: 600; font-size: 15px; font-family: 'Inter', sans-serif;
+            cursor: pointer; transition: all 0.2s; display: flex; justify-content: center; align-items: center; gap: 8px;
+        }
+        button:hover:not(:disabled) { background: #2563eb; transform: translateY(-1px); }
+        button:active:not(:disabled) { transform: translateY(1px); }
+        button:disabled { background: #94a3b8; cursor: not-allowed; }
+
+        /* iOS Bottom Nav Bar */
+        .bottom-nav {
+            height: 80px; background: white; border-top: 1px solid #e2e8f0;
+            display: flex; justify-content: space-around; align-items: center;
+            padding-bottom: 15px; box-sizing: border-box;
+        }
+        .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--text-muted); font-size: 11px; cursor: pointer;}
+        .nav-item.active { color: var(--primary); font-weight: 600; }
+        .nav-item i { font-size: 24px; }
+
+        /* Tab Content */
+        .tab-content { padding: 20px; }
+        .analytics-header, .transfer-header, .profile-header { text-align: center; margin-bottom: 20px; }
+        .analytics-metrics { display: flex; justify-content: space-around; margin-bottom: 20px; }
+        .metric-card { text-align: center; }
+        .metric-value { font-size: 24px; font-weight: bold; color: #3b82f6; }
+        .metric-label { font-size: 12px; color: #64748b; }
+        .transfer-form { display: flex; flex-direction: column; gap: 10px; }
+        .transfer-form input { padding: 10px; border: 1px solid #334155; border-radius: 5px; background: #1e293b; color: white; }
+        .transfer-form button { padding: 10px; background: #3b82f6; color: white; border: none; border-radius: 5px; cursor: pointer; }
+        .transfer-logs { margin-top: 20px; background: #020617; padding: 10px; border-radius: 5px; font-family: monospace; color: #10b981; }
+        .profile-info { display: flex; align-items: center; margin-bottom: 20px; }
+        .profile-avatar { font-size: 40px; margin-right: 20px; }
+        .profile-settings { margin-top: 20px; }
+        .profile-settings label { display: block; margin-bottom: 10px; }
+        .profile-settings button { padding: 10px; background: #3b82f6; color: white; border: none; border-radius: 5px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="iphone-frame">
+    <div class="dynamic-island">
+        <div class="camera-dot"></div>
+    </div>
+    
+    <div class="status-bar">
+        <span>9:41</span>
+        <span style="display: flex; gap: 5px; align-items: center;">
+            <i class="ph-fill ph-cell-signal-full"></i>
+            <i class="ph-fill ph-wifi-high"></i>
+            <i class="ph-fill ph-battery-full"></i>
+        </span>
+    </div>
+    
+    <div class="app-content">
+        <div class="user-header">
+            <div class="user-greeting">
+                <p>Welcome back,</p>
+                <h1>Alex Carter</h1>
+            </div>
+            <div class="avatar">👨‍💻</div>
+        </div>
+
+        <div class="credit-card">
+            <div class="card-top">
+                <div class="chip"></div>
+                <i class="ph-fill ph-contactless-payment" style="font-size: 24px;"></i>
+            </div>
+            <p class="card-balance-label">Available Balance</p>
+            <p class="card-balance">$14,250.00</p>
+            <div class="card-bottom">
+                <span>**** **** **** 4092</span>
+                <span>12/28</span>
+            </div>
+        </div>
+
+        <div class="sdk-container">
+            <div class="sdk-header">
+                <div class="sdk-title">
+                    <i class="ph-fill ph-shield-check" style="color: #3b82f6; font-size: 20px;"></i>
+                    Privacy AI Engine
+                </div>
+                <div class="status-badge" id="sdk-badge">
+                    <div class="dot" id="sdk-dot"></div>
+                    <span id="sdk-status-text">Idle</span>
+                </div>
+            </div>
+            
+            <div class="terminal-window">
+                <div class="terminal-header">
+                    <div class="mac-dot red"></div>
+                    <div class="mac-dot yellow"></div>
+                    <div class="mac-dot green"></div>
+                </div>
+                <div class="terminal-body" id="terminal">
+                    <span id="log-content"><p style="color: #475569;">$ awaiting_system_trigger...</p></span><span class="cursor" id="cursor"></span>
+                </div>
+            </div>
+
+            <button id="triggerBtn" onclick="runSDK()">
+                <i class="ph-bold ph-arrows-clockwise" id="btn-icon"></i>
+                <span id="btn-text">Sync Encrypted Model</span>
+            </button>
+        </div>
+
+        <!-- Analytics Tab -->
+        <div class="tab-content" id="analytics-tab" style="display: none;">
+            <div class="analytics-header">
+                <h2>📊 Privacy Analytics</h2>
+                <p>Your federated learning insights</p>
+            </div>
+            <div class="analytics-metrics">
+                <div class="metric-card">
+                    <span class="metric-value" id="analytics-syncs">0</span>
+                    <span class="metric-label">Total Syncs</span>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-value" id="analytics-epsilon">0.00</span>
+                    <span class="metric-label">Privacy ε</span>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-value" id="analytics-updates">0</span>
+                    <span class="metric-label">Model Updates</span>
+                </div>
+            </div>
+            <canvas id="analytics-chart"></canvas>
+        </div>
+
+        <!-- Transfer Tab -->
+        <div class="tab-content" id="transfer-tab" style="display: none;">
+            <div class="transfer-header">
+                <h2>💸 Secure Transfer</h2>
+                <p>Privacy-preserving transactions</p>
+            </div>
+            <div class="transfer-form">
+                <input type="number" id="transfer-amount" placeholder="Amount" step="0.01">
+                <input type="text" id="transfer-recipient" placeholder="Recipient">
+                <button onclick="performTransfer()">Transfer</button>
+            </div>
+            <div class="transfer-logs" id="transfer-logs"></div>
+        </div>
+
+        <!-- Profile Tab -->
+        <div class="tab-content" id="profile-tab" style="display: none;">
+            <div class="profile-header">
+                <h2>👤 Profile</h2>
+                <p>Manage your privacy settings</p>
+            </div>
+            <div class="profile-info">
+                <div class="profile-avatar">👨‍💻</div>
+                <div class="profile-details">
+                    <h3 id="profile-name">Alex Carter</h3>
+                    <p>Balance: $<span id="profile-balance">14250.00</span></p>
+                    <p>Privacy Level: <span id="profile-privacy">High</span></p>
+                    <p>Transactions: <span id="profile-transactions">47</span></p>
+                </div>
+            </div>
+            <div class="profile-settings">
+                <label><input type="checkbox" id="privacy-toggle"> Enable Advanced Privacy</label>
+                <button onclick="updateProfile()">Save Settings</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="bottom-nav">
+        <div class="nav-item active"><i class="ph-fill ph-house"></i><span>Home</span></div>
+        <div class="nav-item"><i class="ph-fill ph-chart-pie-slice"></i><span>Analytics</span></div>
+        <div class="nav-item"><i class="ph-fill ph-arrows-left-right"></i><span>Transfer</span></div>
+        <div class="nav-item"><i class="ph-fill ph-user"></i><span>Profile</span></div>
+    </div>
+</div>
+
+<script>
+    async function runSDK() {
+        const btn = document.getElementById('triggerBtn');
+        const btnText = document.getElementById('btn-text');
+        const btnIcon = document.getElementById('btn-icon');
+        const terminal = document.getElementById('terminal');
+        const badge = document.getElementById('sdk-badge');
+        const badgeText = document.getElementById('sdk-status-text');
+
+        btn.disabled = true;
+        btnText.innerText = "Training Secure Model...";
+        btnIcon.className = "ph-bold ph-spinner ph-spin";
+        badge.className = "status-badge active";
+        badgeText.innerText = "Training";
+        terminal.innerHTML = "<p>$ init federated_learning_module</p>";
+
+        try {
+            const response = await fetch('http://127.0.0.1:8005/trigger_background_sync', { method: 'POST' });
+            const data = await response.json();
+
+            let i = 0;
+            const logInterval = setInterval(() => {
+                if (i < data.execution_logs.length) {
+                    terminal.innerHTML += `<p>> ${data.execution_logs[i]}</p>`;
+                    terminal.scrollTop = terminal.scrollHeight;
+                    i++;
+                } else {
+                    clearInterval(logInterval);
+                    btn.disabled = false;
+                    btnText.innerText = "Sync Encrypted Model";
+                    btnIcon.className = "ph-bold ph-arrows-clockwise";
+                    badge.className = "status-badge";
+                    badgeText.innerText = "Synced";
+                    terminal.innerHTML += `<p style="color: #3b82f6;">> [Process Terminated. State: SUCCESS]</p>`;
+                    terminal.scrollTop = terminal.scrollHeight;
+                }
+            }, 600);
+        } catch (error) {
+            terminal.innerHTML += `<p style="color: #ef4444;">> [ERROR] Connection refused. Check backend.</p>`;
+            btn.disabled = false;
+            btnText.innerText = "Retry Sync";
+            btnIcon.className = "ph-bold ph-warning-circle";
+            badge.className = "status-badge";
+            badgeText.innerText = "Offline";
+        }
+    }
+
+    function switchTab(tab) {
+        document.querySelectorAll('.tab-content').forEach(el => el.style.display = 'none');
+        document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+        document.querySelector('.sdk-container').style.display = tab === 'home' ? 'block' : 'none';
+        if (tab !== 'home') document.getElementById(tab + '-tab').style.display = 'block';
+        const index = ['home', 'analytics', 'transfer', 'profile'].indexOf(tab);
+        if (index >= 0) document.querySelectorAll('.nav-item')[index].classList.add('active');
+        if (tab === 'analytics') loadAnalytics();
+        if (tab === 'profile') loadProfile();
+    }
+
+    document.querySelectorAll('.nav-item').forEach((item, index) => {
+        item.addEventListener('click', () => {
+            const tabs = ['home', 'analytics', 'transfer', 'profile'];
+            switchTab(tabs[index]);
+        });
+    });
+
+    async function loadAnalytics() {
+        try {
+            const response = await fetch('http://127.0.0.1:8005/metrics');
+            const data = await response.json();
+            document.getElementById('analytics-syncs').textContent = data.total_syncs;
+            document.getElementById('analytics-epsilon').textContent = data.last_epsilon.toFixed(2);
+            document.getElementById('analytics-updates').textContent = data.model_updates;
+            const ctx = document.getElementById('analytics-chart').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Syncs', 'Updates'],
+                    datasets: [{
+                        label: 'Privacy Metrics',
+                        data: [data.total_syncs, data.model_updates],
+                        backgroundColor: ['#3b82f6', '#10b981']
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+        } catch (error) {
+            console.error('Failed to load analytics:', error);
+        }
+    }
+
+    async function performTransfer() {
+        const amount = parseFloat(document.getElementById('transfer-amount').value);
+        const recipient = document.getElementById('transfer-recipient').value;
+        if (!amount || !recipient) return alert('Fill all fields');
+        try {
+            const response = await fetch('http://127.0.0.1:8005/transfer', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ amount, recipient })
+            });
+            const data = await response.json();
+            if (data.status === 'success') {
+                document.getElementById('transfer-logs').innerHTML = data.logs.map(log => `<p>${log}</p>`).join('');
+                document.querySelector('.card-balance').textContent = `$${data.new_balance.toFixed(2)}`;
+                document.getElementById('profile-balance').textContent = data.new_balance.toFixed(2);
+            } else {
+                document.getElementById('transfer-logs').innerHTML = data.logs.map(log => `<p>${log}</p>`).join('');
+            }
+        } catch (error) {
+            document.getElementById('transfer-logs').innerHTML = '<p>Error processing transfer</p>';
+        }
+    }
+
+    async function loadProfile() {
+        try {
+            const response = await fetch('http://127.0.0.1:8005/profile');
+            const data = await response.json();
+            document.getElementById('profile-name').textContent = data.name;
+            document.getElementById('profile-balance').textContent = data.balance.toFixed(2);
+            document.getElementById('profile-privacy').textContent = data.privacy_level;
+            document.getElementById('profile-transactions').textContent = data.transactions;
+        } catch (error) {
+            console.error('Failed to load profile:', error);
+        }
+    }
+
+    function updateProfile() {
+        alert('Profile settings saved!');
+    }
+
+    document.querySelector('.credit-card').addEventListener('click', () => {
+        alert('Card tapped! Balance: $14,250.00');
+    });
+</script>
+
+</body>
+</html>
